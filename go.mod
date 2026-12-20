@@ -9,7 +9,7 @@ require (
 	github.com/hashicorp/terraform-plugin-go v0.31.0
 	github.com/hashicorp/terraform-plugin-log v0.10.0
 	github.com/hashicorp/terraform-plugin-testing v1.16.0
-	github.com/jokelyo/go-librenms v0.3.0
+	github.com/jokelyo/go-librenms v0.4.0
 )
 
 require (
@@ -65,5 +65,3 @@ require (
 	google.golang.org/grpc v1.79.3 // indirect
 	google.golang.org/protobuf v1.36.11 // indirect
 )
-
-replace github.com/jokelyo/go-librenms => ../go-librenms
