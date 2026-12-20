@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/jokelyo/terraform-provider-librenms/compare/v0.3.0...v0.3.1) (2026-12-20)
+
+
+### Dependencies
+
+* bump github.com/hashicorp/terraform-plugin-log from 0.10.0 to 0.11.0 in the all-go-updates group across 1 directory ([#45](https://github.com/jokelyo/terraform-provider-librenms/issues/45)) ([8dd16b9](https://github.com/jokelyo/terraform-provider-librenms/commit/8dd16b9e1198835d3f140d6fd1ab9624dfa34482))
+
 ## [0.3.0](https://github.com/jokelyo/terraform-provider-librenms/compare/v0.2.2...v0.3.0) (2026-12-20)
 
 
