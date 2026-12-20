@@ -102,4 +102,6 @@ Releases are managed by [release-please](https://github.com/googleapis/release-p
 2. release-please opens (and keeps updated) a `chore(main): release X.Y.Z` PR that bumps `CHANGELOG.md` and `.release-please-manifest.json`.
 3. Merging that PR tags the commit `vX.Y.Z`, creates the GitHub release, and runs GoReleaser (`.github/workflows/release.yml`) to build, sign and upload the provider artifacts for the Terraform Registry.
 
-Pushing a `v*` tag manually still runs the GoReleaser workflow on its own.
+To build a release manually (e.g. to retry a failed upload), run the **Release** workflow from the Actions tab with an existing tag.
+
+release-please uses the `RELEASE_PLEASE_TOKEN` secret (a fine-grained PAT with read/write on contents and pull requests) so that its release PRs trigger CI; changes pushed with the default `GITHUB_TOKEN` don't trigger other workflows.

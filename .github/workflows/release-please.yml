@@ -24,9 +24,11 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          # A PAT (not GITHUB_TOKEN) so pushes to the release PR branch trigger CI.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
 
-  # Tags pushed with GITHUB_TOKEN don't trigger other workflows, so build and
-  # upload the signed provider artifacts here instead of relying on the tag push.
+  # Build and upload the signed provider artifacts as soon as the release exists.
+  # release.yml has no tag-push trigger, so this is the only automatic run.
   goreleaser:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
