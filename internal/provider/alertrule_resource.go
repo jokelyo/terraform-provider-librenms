@@ -752,11 +752,13 @@ func legacyTimingChanged(plan, state alertRuleModel) bool {
 }
 
 // setLegacyTiming copies the deprecated timing attributes into the request payload.
+// The provider still supports these (deprecated) attributes, so the deprecated
+// go-librenms fields are used intentionally.
 func setLegacyTiming(m alertRuleModel, payload *librenms.AlertRuleCreateRequest) {
-	payload.Count = int(m.MaxAlerts.ValueInt32())
-	payload.Delay = m.Delay.ValueString()
-	payload.Interval = m.Interval.ValueString()
-	payload.Mute = m.Mute.ValueBool()
+	payload.Count = int(m.MaxAlerts.ValueInt32()) //nolint:staticcheck // deprecated attribute still supported
+	payload.Delay = m.Delay.ValueString()         //nolint:staticcheck // deprecated attribute still supported
+	payload.Interval = m.Interval.ValueString()   //nolint:staticcheck // deprecated attribute still supported
+	payload.Mute = m.Mute.ValueBool()             //nolint:staticcheck // deprecated attribute still supported
 }
 
 // operationsToRequest converts the operations attribute into API request operations.

@@ -27,9 +27,9 @@ var (
 	_ resource.Resource                = &serviceResource{}
 	_ resource.ResourceWithConfigure   = &serviceResource{}
 	_ resource.ResourceWithImportState = &serviceResource{}
-	// "Service ping has been added to device 2 (#5)" (LibreNMS < 26.x)
+	// "Service ping has been added to device 2 (#5)" (LibreNMS < 26.x).
 	reServiceID = regexp.MustCompile(`\(#(\d+)\)$`)
-	// "Service ping has been added to device 2 (#{...,"service_id":5})" (LibreNMS 26.x)
+	// "Service ping has been added to device 2 (#{...,"service_id":5})" (LibreNMS 26.x).
 	reServiceIDJSON = regexp.MustCompile(`"service_id":\s*(\d+)`)
 )
 
