@@ -44,13 +44,13 @@ resource "librenms_device" "icmp_only_device" {
 
 ### Optional
 
-- `display` (String) An optional device display name to use instead of hostname.
+- `display_template` (String) An optional display name template for the device, e.g. `My Router` or `{{ $sysName }}`. If not set, the global `device_display_default` setting is used.
 - `force_add` (Boolean) If true, the SNMP/ICMP checks will be skipped, and the device will be added immediately. Only relevant during creation.
 - `icmp_only` (Attributes) Configuration for ICMP-only devices. Disables SNMP polling for the device. Mutually exclusive with other `snmp_` attributes. (see [below for nested schema](#nestedatt--icmp_only))
 - `location` (String) The name of the device's location. It defaults to the discovered location name.
 - `override_syslocation` (Boolean) If true, the device will override the sysLocation value with the one set in LibreNMS.
 - `poller_group` (Number) The ID of the poller group to assign this device to. If not set, the default poller group will be used (typically 0).
-- `port` (Number) The SNMP port to use for this device. If not set, the default SNMP port defined in your LibreNMS config will be used.
+- `port` (Number) The SNMP port to use for this device. If not set, the default SNMP port defined in your LibreNMS config will be used. Not used by `icmp_only` devices.
 - `port_association_mode` (Number) The int code of the port association mode to use for this device. Options are `1 (ifIndex)`, `2 (ifName)`, `3 (ifDesc)`, or `4 (ifAlias)`. If not set, the LibreNMS default is ifIndex `1`.
 - `snmp_v1` (Attributes) Configuration for SNMP v1. Mutually exclusive with other `snmp_` and `icmp_` attributes. (see [below for nested schema](#nestedatt--snmp_v1))
 - `snmp_v2c` (Attributes) Configuration for SNMP v2c. Mutually exclusive with other `snmp_`  and `icmp_` attributes. (see [below for nested schema](#nestedatt--snmp_v2c))
@@ -59,6 +59,7 @@ resource "librenms_device" "icmp_only_device" {
 
 ### Read-Only
 
+- `display` (String) The device display name, rendered by LibreNMS from `display_template` (or the global `device_display_default` setting).
 - `id` (Number) The unique numeric identifier of the LibreNMS device.
 
 <a id="nestedatt--icmp_only"></a>

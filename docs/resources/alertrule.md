@@ -31,15 +31,61 @@ resource "librenms_alertrule" "rule1" {
     "valid" : true
   })
 
-  delay      = "11m"
-  interval   = "5m"
-  max_alerts = 1
+  # Recommended: use an alert operation created in the LibreNMS UI (Alerts -> Operations).
+  # The librenms_alert_operations data source can look up its ID by name.
+  alert_operation_id = data.librenms_alert_operations.oncall.operations[0].id
 
   disabled = false
   severity = "critical"
 
   # defaults to all devices if devices is not defined
   # devices = [1, 2]
+}
+
+data "librenms_alert_operations" "oncall" {
+  name = "On-call escalation"
+}
+
+# Example: define the rule's notifications inline. LibreNMS stores these as a new
+# global alert operation each time they change.
+resource "librenms_alertrule" "rule2" {
+  name = "Device Down (SNMP)"
+
+  builder = jsonencode({
+    "condition" : "AND",
+    "rules" : [
+      {
+        "id" : "macros.device_down",
+        "field" : "macros.device_down",
+        "type" : "integer",
+        "input" : "radio",
+        "operator" : "equal",
+        "value" : "1"
+      }
+    ],
+    "valid" : true
+  })
+
+  default_operation_step_duration_seconds = 300
+  operations = [
+    {
+      # notify transport 1 immediately, then every 5 minutes for 3 steps
+      escalation_step_to = 3
+      transports         = ["1"]
+    },
+    {
+      # after 15 minutes, notify transport group 2 as well
+      escalation_step_from = 4
+      transports           = ["1", "g2"]
+    },
+    {
+      operation_phase = "recovery"
+      transports      = ["1", "g2"]
+    },
+  ]
+
+  disabled = false
+  severity = "critical"
 }
 ```
 
@@ -77,14 +123,17 @@ builder = "{\"condition\": \"AND\", ....}"
 
 ### Optional
 
-- `delay` (String) The delay before the alert rule is triggered, in a format like `5m` or `1h`.
+- `alert_operation_id` (Number) The ID of a global alert operation (Alerts -> Operations in the LibreNMS UI) that controls who is notified and when. This is the recommended way to configure notifications. Computed when `operations` or the deprecated timing attributes are used. If neither this nor `operations` is set, the rule does not send notifications.
+- `default_operation_step_duration_seconds` (Number) Default escalation step duration in seconds, used by operations whose `step_duration_seconds` is 0. This is stored on the alert operation, so with `alert_operation_id` it changes that shared operation.
+- `delay` (String, Deprecated) The delay before the alert rule is triggered, in a format like `5m` or `1h`.
 - `devices` (Set of Number) The set of device IDs attached to the alert rule. If not set, the rule applies to all devices.
 - `groups` (Set of Number) The set of group IDs attached to the alert rule. This can be defined alongside `devices` and `locations`.
-- `interval` (String) The interval at which the alert rule is checked, in a format like `5m` or `1h`.
+- `interval` (String, Deprecated) The interval at which the alert rule is checked, in a format like `5m` or `1h`.
 - `locations` (Set of Number) The set of location IDs attached to the alert rule. This can be defined alongside `devices` and `groups`.
-- `max_alerts` (Number) The number of times the alert rule will send an alert.
-- `mute` (Boolean) Whether the alert rule is muted. Muted rules do not trigger alerts.
+- `max_alerts` (Number, Deprecated) The number of times the alert rule will send an alert.
+- `mute` (Boolean, Deprecated) Whether the alert rule is muted. Muted rules do not trigger alerts.
 - `notes` (String) The alert rule notes.
+- `operations` (Attributes List) Inline notification operations for this rule. LibreNMS stores these as a new global alert operation named `<rule name> — API` every time they change, and does not delete the previous one. Prefer `alert_operation_id` where possible. (see [below for nested schema](#nestedatt--operations))
 - `procedure_url` (String) A procedure URL (runbook) related to the alert.
 
 ### Read-Only
@@ -92,6 +141,22 @@ builder = "{\"condition\": \"AND\", ....}"
 - `extra` (String) Extra information stored in serialized JSON format. This is set by LibreNMS.
 - `id` (Number) The unique numeric identifier of the LibreNMS alert rule.
 - `query` (String) The SQL query rendered from the builder rules. This is set by LibreNMS.
+
+<a id="nestedatt--operations"></a>
+### Nested Schema for `operations`
+
+Required:
+
+- `transports` (Set of String) Alert transport IDs to notify, e.g. `"1"`, or transport group IDs prefixed with `g`, e.g. `"g2"`.
+
+Optional:
+
+- `escalation_step_from` (Number) The first escalation step this operation applies to. Defaults to 1.
+- `escalation_step_to` (Number) The last escalation step this operation applies to. If not set, it applies to every following step.
+- `operation_phase` (String) When this operation runs [`problem`, `recovery`, `update`]. Defaults to `problem`.
+- `start_in_seconds` (Number) Seconds to wait before the first notification. Defaults to 0.
+- `step_duration_seconds` (Number) Seconds between escalation steps. 0 uses `default_operation_step_duration_seconds` or the global default. Defaults to 0.
+
 
 
 
