@@ -56,17 +56,20 @@ jobs:
 
   # Run acceptance tests in a matrix with Terraform CLI versions
   test:
-    name: Terraform Provider Acceptance Tests
+    # Job names use min/max (not the version) so required status checks stay stable.
+    name: Terraform Provider Acceptance Tests (${{ matrix.label }})
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        # list whatever Terraform versions here you would like to support
-        terraform:
-          - '1.17.*'
-          - '1.11.*'
+        # Minimum and maximum supported Terraform versions (keep README.md in sync).
+        include:
+          - label: min
+            terraform: '1.11.*'
+          - label: max
+            terraform: '1.17.*'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
