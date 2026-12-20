@@ -2,9 +2,9 @@
 
 ## Requirements
 
-- [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.11, <= 1.15
+- [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.11, <= 1.17
 - [Go](https://golang.org/doc/install) >= 1.27
-- LibreNMS 25.4.0 - 25.7.0 (pending acc-tests for 26.x)
+- LibreNMS 26.12.0+ (use provider 0.2.x for LibreNMS 25.x)
 
 ## Building The Provider
 

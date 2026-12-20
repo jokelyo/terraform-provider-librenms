@@ -24,10 +24,13 @@ import (
 
 // Ensure the implementation satisfies the expected interfaces.
 var (
-	_           resource.Resource                = &serviceResource{}
-	_           resource.ResourceWithConfigure   = &serviceResource{}
-	_           resource.ResourceWithImportState = &serviceResource{}
-	reServiceID                                  = regexp.MustCompile(`\(#(\d+)\)$`)
+	_ resource.Resource                = &serviceResource{}
+	_ resource.ResourceWithConfigure   = &serviceResource{}
+	_ resource.ResourceWithImportState = &serviceResource{}
+	// "Service ping has been added to device 2 (#5)" (LibreNMS < 26.x).
+	reServiceID = regexp.MustCompile(`\(#(\d+)\)$`)
+	// "Service ping has been added to device 2 (#{...,"service_id":5})" (LibreNMS 26.x).
+	reServiceIDJSON = regexp.MustCompile(`"service_id":\s*(\d+)`)
 )
 
 // NewServiceResource is a helper function to simplify the provider implementation.
@@ -169,8 +172,11 @@ func (r *serviceResource) Create(ctx context.Context, req resource.CreateRequest
 	// This is unfortunate, but we have to parse the new ID out of the message response. LibreNMS will allow
 	// services that are exact duplicates to be created, so we cannot do a GetServices and check for name.
 	//
-	// current message format: "Service ping has been added to device 2 (#5)"
+	// LibreNMS 26.x embeds the created service as JSON in the message instead of just its ID.
 	m := reServiceID.FindStringSubmatch(createResp.Message)
+	if len(m) != 2 {
+		m = reServiceIDJSON.FindStringSubmatch(createResp.Message)
+	}
 	if len(m) != 2 {
 		resp.Diagnostics.AddError(
 			"Unexpected LibreNMS API Response",

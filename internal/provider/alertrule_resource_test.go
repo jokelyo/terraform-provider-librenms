@@ -130,9 +130,18 @@ resource "librenms_alertrule" "testrule2" {
     "valid" : true
   })
 
-  delay      = "11m"
-  interval   = "5m"
-  max_alerts = 1
+  default_operation_step_duration_seconds = 600
+  operations = [
+    {
+      escalation_step_to = 3
+      start_in_seconds   = 60
+      transports         = ["1"]
+    },
+    {
+      operation_phase = "recovery"
+      transports      = ["1"]
+    },
+  ]
 
   disabled = false
   severity = "critical"
@@ -170,9 +179,7 @@ resource "librenms_alertrule" "testrule3" {
     "valid" : true
   })
 
-  delay      = "11m"
-  interval   = "5m"
-  max_alerts = 1
+  alert_operation_id = librenms_alertrule.testrule2.alert_operation_id
 
   disabled = false
   severity = "critical"
@@ -187,6 +194,11 @@ resource "librenms_alertrule" "testrule3" {
 	librenms_location.test_location2.id
   ]
 }
+
+data "librenms_alert_operations" "test" {
+  name       = "Test Rule (ICMP) Device Set — API"
+  depends_on = [librenms_alertrule.testrule2, librenms_alertrule.testrule3]
+}
 `,
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("librenms_alertrule.testrule", "name", "Test Rule (ICMP)"),
@@ -198,6 +210,26 @@ resource "librenms_alertrule" "testrule3" {
 					resource.TestCheckResourceAttrSet("librenms_alertrule.testrule2", "query"),
 					resource.TestCheckResourceAttrSet("librenms_alertrule.testrule3", "id"),
 					resource.TestCheckResourceAttrSet("librenms_alertrule.testrule3", "query"),
+					// legacy timing attributes create an operation using the default transport
+					resource.TestCheckResourceAttrSet("librenms_alertrule.testrule", "alert_operation_id"),
+					// inline operations
+					resource.TestCheckResourceAttrSet("librenms_alertrule.testrule2", "alert_operation_id"),
+					resource.TestCheckResourceAttr("librenms_alertrule.testrule2", "default_operation_step_duration_seconds", "600"),
+					resource.TestCheckResourceAttr("librenms_alertrule.testrule2", "operations.#", "2"),
+					resource.TestCheckResourceAttr("librenms_alertrule.testrule2", "operations.0.operation_phase", "problem"),
+					resource.TestCheckResourceAttr("librenms_alertrule.testrule2", "operations.0.escalation_step_from", "1"),
+					resource.TestCheckResourceAttr("librenms_alertrule.testrule2", "operations.0.escalation_step_to", "3"),
+					resource.TestCheckResourceAttr("librenms_alertrule.testrule2", "operations.0.start_in_seconds", "60"),
+					resource.TestCheckTypeSetElemAttr("librenms_alertrule.testrule2", "operations.0.transports.*", "1"),
+					resource.TestCheckResourceAttr("librenms_alertrule.testrule2", "operations.1.operation_phase", "recovery"),
+					resource.TestCheckNoResourceAttr("librenms_alertrule.testrule2", "operations.1.escalation_step_to"),
+					// alert operations data source
+					resource.TestCheckResourceAttr("data.librenms_alert_operations.test", "operations.#", "1"),
+					resource.TestCheckResourceAttrPair("data.librenms_alert_operations.test", "operations.0.id", "librenms_alertrule.testrule2", "alert_operation_id"),
+					resource.TestCheckResourceAttr("data.librenms_alert_operations.test", "operations.0.default_operation_step_duration_seconds", "600"),
+					resource.TestCheckResourceAttr("data.librenms_alert_operations.test", "operations.0.rule_ids.#", "2"),
+					// existing operation by ID
+					resource.TestCheckResourceAttrPair("librenms_alertrule.testrule3", "alert_operation_id", "librenms_alertrule.testrule2", "alert_operation_id"),
 				),
 			},
 			// ImportState testing
@@ -207,6 +239,11 @@ resource "librenms_alertrule" "testrule3" {
 				ImportStateVerify: true,
 				// These values are stored in the `extra` field in LibreNMS API after the create operation.
 				ImportStateVerifyIgnore: []string{"delay", "interval", "max_alerts", "mute"},
+			},
+			{
+				ResourceName:      "librenms_alertrule.testrule3",
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			// Update and Read testing
 			{
@@ -273,9 +310,6 @@ resource "librenms_alertrule" "testrule2" {
     "valid" : true
   })
 
-  delay      = "11m"
-  interval   = "5m"
-  max_alerts = 1
 
   disabled = false
   severity = "critical"
@@ -307,9 +341,7 @@ resource "librenms_alertrule" "testrule3" {
     "valid" : true
   })
 
-  delay      = "11m"
-  interval   = "5m"
-  max_alerts = 1
+  alert_operation_id = librenms_alertrule.testrule.alert_operation_id
 
   disabled = false
   severity = "warning"
@@ -330,6 +362,9 @@ resource "librenms_alertrule" "testrule3" {
 					resource.TestCheckResourceAttr("librenms_alertrule.testrule", "max_alerts", "3"),
 					// Verify testrule2 updated
 					resource.TestCheckResourceAttr("librenms_alertrule.testrule2", "devices.#", "0"),
+					resource.TestCheckNoResourceAttr("librenms_alertrule.testrule2", "alert_operation_id"),
+					resource.TestCheckNoResourceAttr("librenms_alertrule.testrule2", "operations"),
+					resource.TestCheckResourceAttrPair("librenms_alertrule.testrule3", "alert_operation_id", "librenms_alertrule.testrule", "alert_operation_id"),
 					// Verify testrule3 updated
 					resource.TestCheckResourceAttr("librenms_alertrule.testrule3", "severity", "warning"),
 				),

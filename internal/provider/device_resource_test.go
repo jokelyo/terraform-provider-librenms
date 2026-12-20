@@ -15,14 +15,13 @@ func TestAccDeviceResource(t *testing.T) {
 				Config: providerConfig + `
 resource "librenms_device" "test" {
   hostname = "1.1.1.1"
-  port     = 161
   icmp_only = {}
   force_add = true
 }
 
 resource "librenms_device" "test2" {
   hostname = "1.1.1.2"
-  display = "Test Device 2"
+  display_template = "Test Device 2"
 
   snmp_v1 = {
     community = "test"
@@ -32,6 +31,7 @@ resource "librenms_device" "test2" {
 
 resource "librenms_device" "test3" {
   hostname = "1.1.1.3"
+  display_template = "{{ $hostname }}-templated"
 
   snmp_v2c = {
     community = "test"
@@ -55,7 +55,13 @@ resource "librenms_device" "test4" {
 `,
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("librenms_device.test", "hostname", "1.1.1.1"),
-					resource.TestCheckResourceAttr("librenms_device.test", "port", "161"),
+					// ICMP-only devices have no SNMP port
+					resource.TestCheckNoResourceAttr("librenms_device.test", "port"),
+					resource.TestCheckNoResourceAttr("librenms_device.test", "display_template"),
+					resource.TestCheckResourceAttr("librenms_device.test", "display", "1.1.1.1"),
+					resource.TestCheckResourceAttr("librenms_device.test2", "display", "Test Device 2"),
+					resource.TestCheckResourceAttr("librenms_device.test2", "display_template", "Test Device 2"),
+					resource.TestCheckResourceAttr("librenms_device.test3", "display", "1.1.1.3-templated"),
 					//resource.TestCheckResourceAttr("librenms_device.test", "snmp_v2c.community", "test"),
 					// Verify dynamic values have any value set in the state.
 					resource.TestCheckResourceAttrSet("librenms_device.test", "id"),
@@ -75,16 +81,15 @@ resource "librenms_device" "test4" {
 				Config: providerConfig + `
 resource "librenms_device" "test" {
   hostname = "1.1.1.1"
-  display = "Test Device"
+  display_template = "Test Device"
 
-  port     = 163
   icmp_only = {}
   force_add = true
 }
 
 resource "librenms_device" "test2" {
   hostname = "1.1.1.2"
-  port     = 161
+  port     = 163
   snmp_v1 = {
     community = "test"
   }
@@ -117,7 +122,11 @@ resource "librenms_device" "test4" {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					// Verify test device updated
 					resource.TestCheckResourceAttr("librenms_device.test", "display", "Test Device"),
-					resource.TestCheckResourceAttr("librenms_device.test", "port", "163"),
+					resource.TestCheckResourceAttr("librenms_device.test", "display_template", "Test Device"),
+					// Verify test2 updated; display_template removed falls back to the default display
+					resource.TestCheckResourceAttr("librenms_device.test2", "port", "163"),
+					resource.TestCheckNoResourceAttr("librenms_device.test2", "display_template"),
+					resource.TestCheckResourceAttr("librenms_device.test2", "display", "1.1.1.2"),
 					// Verify test3 updated
 					resource.TestCheckResourceAttr("librenms_device.test3", "snmp_v1.community", "test"),
 					// Verify test4 updated

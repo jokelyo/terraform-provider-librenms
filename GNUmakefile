@@ -63,6 +63,9 @@ dev-testacc: dev-start
         $$DB -e "INSERT INTO personal_access_tokens (tokenable_type,tokenable_id,name,token,abilities,created_at,updated_at) \
           VALUES (CONCAT(\"App\",CHAR(92),\"Models\",CHAR(92),\"User\"),1,\"ci\",SHA2(\"$$LIBRENMS_TOKEN\",256),JSON_ARRAY(\"*\"),NOW(),NOW());"; \
       fi'
+	# default alert transport (id 1) for alert rule operations tests
+	$(COMPOSE) exec librenms sh -c 'mariadb -h db -u $$MYSQL_USER -p$$MYSQL_PASSWORD -D librenms \
+      -e "INSERT IGNORE INTO alert_transports (transport_id,transport_name,transport_type,is_default,transport_config) VALUES (1,\"ci\",\"mail\",1,\"{}\");"'
 
 .env:
 	@if [ ! -f "${PWD}/${DEVELOP_DIR}/.env" ]; then \

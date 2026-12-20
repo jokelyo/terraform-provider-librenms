@@ -1,3 +1,5 @@
+# Changelog
+
 ## 0.2.2
  * Add doc templates for ruleset explanations.
 

@@ -1,11 +1,9 @@
 name: config-lint
 
+# Runs on every push (no path filter) because "validate configs" is a required
+# status check; a filtered-out run would leave PRs blocked waiting for it.
 on:
   push:
-    paths:
-      - ".github/**"
-      - "release-please-config.json"
-      - ".release-please-manifest.json"
 
 permissions:
   contents: read

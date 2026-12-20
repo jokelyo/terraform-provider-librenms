@@ -174,7 +174,9 @@ func (p *librenmsProvider) Configure(ctx context.Context, req provider.Configure
 
 // DataSources defines the data sources implemented in the provider.
 func (p *librenmsProvider) DataSources(_ context.Context) []func() datasource.DataSource {
-	return nil
+	return []func() datasource.DataSource{
+		NewAlertOperationsDataSource,
+	}
 }
 
 // Resources defines the resources implemented in the provider.

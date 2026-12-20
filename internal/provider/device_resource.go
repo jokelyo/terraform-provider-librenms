@@ -56,6 +56,7 @@ type (
 	deviceResourceModel struct {
 		ID                  types.Int32          `tfsdk:"id"`
 		Display             types.String         `tfsdk:"display"`
+		DisplayTemplate     types.String         `tfsdk:"display_template"`
 		ForceAdd            types.Bool           `tfsdk:"force_add"`
 		Hostname            types.String         `tfsdk:"hostname"`
 		Location            types.String         `tfsdk:"location"`
@@ -116,11 +117,12 @@ func (r *deviceResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"display": schema.StringAttribute{
 				Computed:    true,
-				Description: "An optional device display name to use instead of hostname.",
-				Optional:    true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
+				Description: "The device display name, rendered by LibreNMS from `display_template` (or the global `device_display_default` setting).",
+			},
+			"display_template": schema.StringAttribute{
+				Description: "An optional display name template for the device, e.g. `My Router` or `{{ $sysName }}`. " +
+					"If not set, the global `device_display_default` setting is used.",
+				Optional: true,
 			},
 			"hostname": schema.StringAttribute{
 				Description: "The device hostname or IP address. If hostname, it must have a valid DNS entry.",
@@ -162,7 +164,7 @@ func (r *deviceResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"port": schema.Int32Attribute{
 				Computed:    true,
-				Description: "The SNMP port to use for this device. If not set, the default SNMP port defined in your LibreNMS config will be used.",
+				Description: "The SNMP port to use for this device. If not set, the default SNMP port defined in your LibreNMS config will be used. Not used by `icmp_only` devices.",
 				Optional:    true,
 				Validators: []validator.Int32{
 					int32validator.Between(1, 65535),
@@ -310,6 +312,11 @@ func (r *deviceResource) ConfigValidators(ctx context.Context) []resource.Config
 			path.MatchRoot("snmp_v2c"),
 			path.MatchRoot("snmp_v3"),
 		),
+		// ICMP-only devices have no SNMP port
+		resourcevalidator.Conflicting(
+			path.MatchRoot("icmp_only"),
+			path.MatchRoot("port"),
+		),
 	}
 }
 
@@ -366,8 +373,8 @@ func (r *deviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	// Set optional fields
-	if !plan.Display.IsNull() {
-		payload.Display = plan.Display.ValueString()
+	if !plan.DisplayTemplate.IsNull() {
+		payload.DisplayTemplate = plan.DisplayTemplate.ValueString()
 	}
 	if !plan.Location.IsNull() {
 		payload.Location = plan.Location.ValueString()
@@ -464,16 +471,13 @@ func (r *deviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	plan.ID = types.Int32Value(int32(deviceResp.Devices[0].DeviceID))
 	plan.OverrideSysLocation = types.BoolValue(bool(deviceResp.Devices[0].OverrideSysLocation))
 	plan.PollerGroup = types.Int32Value(int32(deviceResp.Devices[0].PollerGroup))
-	plan.Port = types.Int32Value(int32(deviceResp.Devices[0].Port))
+	plan.Port = devicePortValue(deviceResp.Devices[0])
 	plan.PortAssociationMode = types.Int32Value(int32(deviceResp.Devices[0].PortAssociationMode))
 	plan.Transport = types.StringValue(deviceResp.Devices[0].Transport)
 
 	// Check optionally null fields that may have been updated by SNMP
-	if deviceResp.Devices[0].Display != nil {
-		plan.Display = types.StringValue(*deviceResp.Devices[0].Display)
-	} else {
-		plan.Display = types.StringNull()
-	}
+	plan.Display = types.StringPointerValue(deviceResp.Devices[0].Display)
+	plan.DisplayTemplate = types.StringPointerValue(deviceResp.Devices[0].DisplayTemplate)
 
 	if deviceResp.Devices[0].Location != nil {
 		plan.Location = types.StringValue(*deviceResp.Devices[0].Location)
@@ -535,16 +539,13 @@ func (r *deviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	state.Hostname = types.StringValue(deviceResp.Devices[0].Hostname)
 	state.OverrideSysLocation = types.BoolValue(bool(deviceResp.Devices[0].OverrideSysLocation))
 	state.PollerGroup = types.Int32Value(int32(deviceResp.Devices[0].PollerGroup))
-	state.Port = types.Int32Value(int32(deviceResp.Devices[0].Port))
+	state.Port = devicePortValue(deviceResp.Devices[0])
 	state.PortAssociationMode = types.Int32Value(int32(deviceResp.Devices[0].PortAssociationMode))
 	state.Transport = types.StringValue(deviceResp.Devices[0].Transport)
 
 	// possibly null fields
-	if deviceResp.Devices[0].Display != nil {
-		state.Display = types.StringValue(*deviceResp.Devices[0].Display)
-	} else {
-		state.Display = types.StringNull()
-	}
+	state.Display = types.StringPointerValue(deviceResp.Devices[0].Display)
+	state.DisplayTemplate = types.StringPointerValue(deviceResp.Devices[0].DisplayTemplate)
 
 	if deviceResp.Devices[0].Location != nil {
 		state.Location = types.StringValue(*deviceResp.Devices[0].Location)
@@ -601,9 +602,13 @@ func (r *deviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	payload := new(librenms.DeviceUpdateRequest)
 
 	// Build a payload of fields that have changed; LibreNMS API only supports partial updates.
-	if !plan.Display.Equal(state.Display) {
-		payload.Field = append(payload.Field, "display")
-		payload.Data = append(payload.Data, plan.Display.ValueString())
+	if !plan.DisplayTemplate.Equal(state.DisplayTemplate) {
+		payload.Field = append(payload.Field, "display_template")
+		if plan.DisplayTemplate.IsNull() {
+			payload.Data = append(payload.Data, nil)
+		} else {
+			payload.Data = append(payload.Data, plan.DisplayTemplate.ValueString())
+		}
 	}
 	if !plan.Location.Equal(state.Location) {
 		payload.Field = append(payload.Field, "location")
@@ -722,16 +727,13 @@ func (r *deviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	// Update resource state
 	plan.OverrideSysLocation = types.BoolValue(bool(deviceResp.Devices[0].OverrideSysLocation))
 	plan.PollerGroup = types.Int32Value(int32(deviceResp.Devices[0].PollerGroup))
-	plan.Port = types.Int32Value(int32(deviceResp.Devices[0].Port))
+	plan.Port = devicePortValue(deviceResp.Devices[0])
 	plan.PortAssociationMode = types.Int32Value(int32(deviceResp.Devices[0].PortAssociationMode))
 	plan.Transport = types.StringValue(deviceResp.Devices[0].Transport)
 
 	// Check optionally null fields that may have been updated by SNMP
-	if deviceResp.Devices[0].Display != nil {
-		plan.Display = types.StringValue(*deviceResp.Devices[0].Display)
-	} else {
-		plan.Display = types.StringNull()
-	}
+	plan.Display = types.StringPointerValue(deviceResp.Devices[0].Display)
+	plan.DisplayTemplate = types.StringPointerValue(deviceResp.Devices[0].DisplayTemplate)
 
 	if deviceResp.Devices[0].Location != nil {
 		plan.Location = types.StringValue(*deviceResp.Devices[0].Location)
@@ -834,4 +836,13 @@ func stateSNMPV3(device librenms.Device) *deviceSNMPV3Model {
 		ret.CryptoPass = types.StringValue(*device.CryptoPass)
 	}
 	return ret
+}
+
+// devicePortValue returns the device SNMP port, or null for ICMP-only devices,
+// which LibreNMS reports with port 0.
+func devicePortValue(device librenms.Device) types.Int32 {
+	if device.SNMPDisable || device.Port == 0 {
+		return types.Int32Null()
+	}
+	return types.Int32Value(int32(device.Port))
 }
