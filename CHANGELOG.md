@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/jokelyo/terraform-provider-librenms/compare/v0.2.2...v0.3.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* support LibreNMS 26.x ([#50](https://github.com/jokelyo/terraform-provider-librenms/issues/50))
+
+### Features
+
+* support LibreNMS 26.x ([#50](https://github.com/jokelyo/terraform-provider-librenms/issues/50)) ([3d4cce8](https://github.com/jokelyo/terraform-provider-librenms/commit/3d4cce8312ba713d97198cb05def2a358b94d14f))
+
 ## 0.2.2
  * Add doc templates for ruleset explanations.
 
