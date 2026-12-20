@@ -3,16 +3,21 @@ name: Release
 
 # Builds, signs and uploads provider artifacts with GoReleaser.
 #
-# Normally called by the release-please workflow after its release PR is merged.
-# Pushing a "v*" tag manually (e.g. v0.1.0) also runs it.
+# Called by the release-please workflow after its release PR is merged. To
+# (re)build a release manually, run it from the Actions tab with an existing tag.
+# There is no tag-push trigger: release-please's PAT-created tag would otherwise
+# run this a second time alongside the release-please call.
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_call:
     inputs:
       tag:
         description: Tag to release (e.g. v0.3.0)
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release (e.g. v0.3.0)
         required: true
         type: string
 
@@ -27,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.tag }}
           # Allow goreleaser to access older tag information.
           fetch-depth: 0
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
