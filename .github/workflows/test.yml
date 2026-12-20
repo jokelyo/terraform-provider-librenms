@@ -115,11 +115,14 @@ jobs:
   # cancelled. Matrix entries can change without touching branch protection.
   acceptance-tests:
     name: Acceptance Tests
-    needs: test
+    # build is included so a failed build (which skips the matrix) fails this check too.
+    needs: [build, test]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Check acceptance test results
+      - name: Check build and acceptance test results
         run: |
-          echo "acceptance tests: ${{ needs.test.result }}"
-          [[ "${{ needs.test.result }}" == "success" || "${{ needs.test.result }}" == "skipped" ]]
+          echo "build: ${{ needs.build.result }}, acceptance tests: ${{ needs.test.result }}"
+          for result in "${{ needs.build.result }}" "${{ needs.test.result }}"; do
+            [[ "$result" == "success" || "$result" == "skipped" ]] || exit 1
+          done
