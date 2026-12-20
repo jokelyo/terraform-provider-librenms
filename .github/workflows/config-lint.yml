@@ -1,0 +1,34 @@
+name: config-lint
+
+on:
+  push:
+    paths:
+      - ".github/**"
+      - "release-please-config.json"
+      - ".release-please-manifest.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: validate configs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.x"
+      - name: Install check-jsonschema
+        run: pip install check-jsonschema==0.40.0
+      - name: Validate dependabot config
+        run: check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml
+      - name: Validate GitHub workflows
+        run: check-jsonschema --builtin-schema vendor.github-workflows .github/workflows/*.yml
+      - name: Validate release-please config
+        run: >-
+          check-jsonschema
+          --schemafile https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json
+          release-please-config.json
+      - name: Validate release-please manifest
+        run: python -c "import json; m = json.load(open('.release-please-manifest.json')); assert isinstance(m, dict) and m, 'manifest must be a non-empty object'"
