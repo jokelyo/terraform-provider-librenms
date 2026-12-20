@@ -4,23 +4,44 @@ name: Tests
 # This GitHub action runs your tests for each pull request and push.
 # Optionally, you can turn it on using a schedule for regular testing.
 on:
-#  pull_request:
-#    paths-ignore:
-#      - 'README.md'
-#      - 'development/'
   push:
-    paths-ignore:
-      - 'README.md'
-      - 'development/'
 
 # Testing only needs permissions to read the repository contents.
 permissions:
   contents: read
 
 jobs:
+  # Detect whether anything besides docs/release metadata changed. Jobs below are
+  # skipped (reported as successful) instead of filtered out with paths-ignore, so
+  # required status checks always report.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          # compare the whole branch against main, not just the last push
+          base: main
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!README.md'
+              - '!CHANGELOG.md'
+              - '!.release-please-manifest.json'
+
   # Ensure project builds before running testing matrix
   build:
     name: Build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -37,6 +58,8 @@ jobs:
           version: latest
 
   generate:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,9 +79,9 @@ jobs:
 
   # Run acceptance tests in a matrix with Terraform CLI versions
   test:
-    # Job names use min/max (not the version) so required status checks stay stable.
     name: Terraform Provider Acceptance Tests (${{ matrix.label }})
-    needs: build
+    needs: [changes, build]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -87,3 +110,19 @@ jobs:
         run: "make testacc"
         timeout-minutes: 10
 
+  # Single required status check for the acceptance test matrix. Passes when the
+  # matrix passed or was skipped (no code changes); fails if any leg failed or was
+  # cancelled. Matrix entries can change without touching branch protection.
+  acceptance-tests:
+    name: Acceptance Tests
+    # build is included so a failed build (which skips the matrix) fails this check too.
+    needs: [build, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check build and acceptance test results
+        run: |
+          echo "build: ${{ needs.build.result }}, acceptance tests: ${{ needs.test.result }}"
+          for result in "${{ needs.build.result }}" "${{ needs.test.result }}"; do
+            [[ "$result" == "success" || "$result" == "skipped" ]] || exit 1
+          done

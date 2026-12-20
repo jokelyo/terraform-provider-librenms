@@ -1,13 +1,6 @@
 name: golangci-lint
 on:
-#  pull_request:
-#    paths-ignore:
-#      - 'README.md'
-#      - 'development/'
   push:
-    paths-ignore:
-      - 'README.md'
-      - 'development/'
 
 permissions:
   contents: read
@@ -15,8 +8,36 @@ permissions:
   # pull-requests: read
 
 jobs:
+  # Detect whether anything besides docs/release metadata changed. Jobs below are
+  # skipped (reported as successful) instead of filtered out with paths-ignore, so
+  # required status checks always report.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          # compare the whole branch against main, not just the last push
+          base: main
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!README.md'
+              - '!CHANGELOG.md'
+              - '!.release-please-manifest.json'
+
   golangci:
     name: lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
