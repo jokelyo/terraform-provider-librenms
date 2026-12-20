@@ -93,3 +93,13 @@ provider_installation {
 
 For information about the development Docker stack and available make commands for local development and testing,
 please see the [development/README.md](development/README.md) file.
+
+## Releasing
+
+Releases are managed by [release-please](https://github.com/googleapis/release-please).
+
+1. Merge changes to `main` using [Conventional Commits](https://www.conventionalcommits.org/) in the commit (squash-merge PR) title, e.g. `feat: add librenms_port resource` or `fix: handle null device display`. `feat` bumps the minor version, `fix` and `deps` bump the patch version, and `feat!`/`BREAKING CHANGE` bumps the minor version while we are pre-1.0.
+2. release-please opens (and keeps updated) a `chore(main): release X.Y.Z` PR that bumps `CHANGELOG.md` and `.release-please-manifest.json`.
+3. Merging that PR tags the commit `vX.Y.Z`, creates the GitHub release, and runs GoReleaser (`.github/workflows/release.yml`) to build, sign and upload the provider artifacts for the Terraform Registry.
+
+Pushing a `v*` tag manually still runs the GoReleaser workflow on its own.
