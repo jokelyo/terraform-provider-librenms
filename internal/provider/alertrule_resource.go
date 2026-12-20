@@ -330,7 +330,7 @@ func (r *alertRuleResource) Create(ctx context.Context, req resource.CreateReque
 
 	// Create the alert rule using the LibreNMS client.
 	payload := &librenms.AlertRuleCreateRequest{
-		Builder:      plan.Builder.ValueString(),
+		Builder:      librenms.JSONString(plan.Builder.ValueString()),
 		Disabled:     librenms.Bool(plan.Disabled.ValueBool()),
 		Name:         plan.Name.ValueString(),
 		Notes:        plan.Notes.ValueString(),
@@ -556,7 +556,7 @@ func (r *alertRuleResource) Update(ctx context.Context, req resource.UpdateReque
 	payload := &librenms.AlertRuleUpdateRequest{
 		ID: int(plan.ID.ValueInt32()),
 		AlertRuleCreateRequest: librenms.AlertRuleCreateRequest{
-			Builder:      plan.Builder.ValueString(),
+			Builder:      librenms.JSONString(plan.Builder.ValueString()),
 			Disabled:     librenms.Bool(plan.Disabled.ValueBool()),
 			Name:         plan.Name.ValueString(),
 			Notes:        plan.Notes.ValueString(),
