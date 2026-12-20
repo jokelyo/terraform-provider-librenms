@@ -277,7 +277,7 @@ func (r *alertRuleResource) Create(ctx context.Context, req resource.CreateReque
 
 	// Map response body to schema and populate Computed attribute values
 	plan.ID = types.Int32Value(int32(createdRule.ID))
-	plan.Extra = jsontypes.NewNormalizedValue(createdRule.Extra)
+	plan.Extra = jsontypes.NewNormalizedValue(string(createdRule.Extra))
 	plan.Query = types.StringValue(createdRule.Query)
 
 	// Set state to fully populated data
@@ -327,9 +327,9 @@ func (r *alertRuleResource) Read(ctx context.Context, req resource.ReadRequest, 
 	// Overwrite items with refreshed state
 	alertRule := alertResp.Rules[0]
 	state.ID = types.Int32Value(int32(alertRule.ID))
-	state.Builder = jsontypes.NewNormalizedValue(alertRule.Builder)
+	state.Builder = jsontypes.NewNormalizedValue(string(alertRule.Builder))
 	state.Disabled = types.BoolValue(bool(alertRule.Disabled))
-	state.Extra = jsontypes.NewNormalizedValue(alertRule.Extra)
+	state.Extra = jsontypes.NewNormalizedValue(string(alertRule.Extra))
 	state.Name = types.StringValue(alertRule.Name)
 	state.Query = types.StringValue(alertRule.Query)
 	state.Severity = types.StringValue(alertRule.Severity)
@@ -480,7 +480,7 @@ func (r *alertRuleResource) Update(ctx context.Context, req resource.UpdateReque
 
 	// Map response body to schema and populate updated attribute values
 	alertRule := ruleResp.Rules[0]
-	plan.Extra = jsontypes.NewNormalizedValue(alertRule.Extra)
+	plan.Extra = jsontypes.NewNormalizedValue(string(alertRule.Extra))
 	plan.Query = types.StringValue(alertRule.Query)
 
 	diags = resp.State.Set(ctx, plan)

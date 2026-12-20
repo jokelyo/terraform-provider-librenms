@@ -15,7 +15,6 @@ func TestAccServiceResource(t *testing.T) {
 				Config: providerConfig + `
 resource "librenms_device" "test" {
   hostname = "1.1.1.1"
-  port     = 161
   icmp_only = {}
   force_add = true
 }
@@ -51,7 +50,6 @@ resource "librenms_service" "test" {
 				Config: providerConfig + `
 resource "librenms_device" "test" {
   hostname = "1.1.1.1"
-  port     = 161
   icmp_only = {}
   force_add = true
 }
