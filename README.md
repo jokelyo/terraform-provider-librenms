@@ -4,7 +4,7 @@
 
 - [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.11, <= 1.17
 - [Go](https://golang.org/doc/install) >= 1.27
-- LibreNMS 26.12.0+ (use provider 0.2.x for LibreNMS 25.x)
+- LibreNMS 26.10.0+ (tested with 26.10.2 and 26.12.0; on 26.11.x, changes to device SNMP settings such as `port` are ignored due to an upstream API bug; use provider 0.2.x for LibreNMS 25.x)
 
 ## Building The Provider
 
